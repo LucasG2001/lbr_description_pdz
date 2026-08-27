@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <!-- Just the <gazebo><plugin> block, split out so a multi-arm URDF can instantiate it
+    exactly once (see lbr_dual_arm.xacro's mode=='gazebo' and gripper=='pdz' top-level call)
+    instead of once per arm via xacro:lbr_gazebo/xacro:iiwa7; gz_ros2_control was found to have
+    each plugin instance claim every <ros2_control> hardware component in the whole model
+    regardless of which arm "owns" it (see dual_arm_pdz_gazebo_controllers.yaml's header
+    comment), so multiple instances fight each other rather than partitioning cleanly. -->
+    <xacro:macro name="lbr_gazebo_plugin" params="robot_name:=^|lbr controllers_yaml_path:=^|'$(find lbr_description)/ros2_control/lbr_controllers.yaml' robot_param_node:=^|''">
+        <!-- robot_param_node overrides which node gz_ros2_control asks for the
+        robot_description parameter (default: relative "robot_state_publisher", resolved inside
+        this plugin's own <namespace> below); needed whenever robot_state_publisher runs under a
+        different namespace than this plugin instance. Empty (default) keeps the original
+        relative-name behavior. -->
+        <gazebo>
+            <plugin name="gz_ros2_control::GazeboSimROS2ControlPlugin"
+                filename="gz_ros2_control-system">
+                <parameters>${controllers_yaml_path}</parameters>
+                <xacro:unless value="${robot_param_node == ''}">
+                    <robot_param_node>${robot_param_node}</robot_param_node>
+                </xacro:unless>
+                <ros>
+                    <namespace>/${robot_name}</namespace>
+                </ros>
+            </plugin>
+        </gazebo>
+    </xacro:macro>
+
+    <xacro:macro name="lbr_gazebo" params="robot_name:=^|lbr controllers_yaml_path:=^|'$(find lbr_description)/ros2_control/lbr_controllers.yaml' robot_param_node:=^|'' spawn_gazebo_plugin:=^|true">
+
+        <!-- spawn_gazebo_plugin:=false lets a caller (e.g. a multi-arm URDF) suppress this
+        per-arm plugin instance while keeping the per-link/joint gazebo references below, when
+        a single combined plugin instance is instantiated separately at the top level instead. -->
+        <xacro:if value="${spawn_gazebo_plugin}">
+            <xacro:lbr_gazebo_plugin robot_name="${robot_name}"
+                controllers_yaml_path="${controllers_yaml_path}"
+                robot_param_node="${robot_param_node}" />
+        </xacro:if>
+
+        <!-- macros -->
+        <xacro:macro name="gazebo_link_reference" params="name">
+            <gazebo reference="${name}">
+                <mu1>0.2</mu1>
+                <mu2>0.2</mu2>
+            </gazebo>
+        </xacro:macro>
+
+        <xacro:macro name="gazebo_joint_reference" params="name">
+            <gazebo reference="${name}">
+                <implicitSpringDamper>true</implicitSpringDamper>
+                <provideFeedback>true</provideFeedback>
+            </gazebo>
+        </xacro:macro>
+
+        <!-- references -->
+        <xacro:gazebo_link_reference name="${robot_name}_link_0" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A1" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_1" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A2" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_2" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A3" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_3" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A4" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_4" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A5" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_5" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A6" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_6" />
+        <xacro:gazebo_joint_reference name="${robot_name}_A7" />
+        <xacro:gazebo_link_reference name="${robot_name}_link_7" />
+    </xacro:macro>
+</robot>
